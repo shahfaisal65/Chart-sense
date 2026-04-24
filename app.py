@@ -1,4 +1,9 @@
 import streamlit as st
+
+st.title("ChartSense AI")
+st.write("App is now Active and Ready for APK!")
+st.info("Current Status: Live")
+import streamlit as st
 import pandas as pd
 import requests
 import plotly.graph_objects as go
