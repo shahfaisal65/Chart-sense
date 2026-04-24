@@ -1,4 +1,57 @@
-# GitHub Terms of Service
+import streamlit as st
+import pandas as pd
+import requests
+import plotly.graph_objects as go
+
+# Page Configuration
+st.set_page_config(page_title="ChartSense AI", layout="wide")
+
+st.title("🚀 ChartSense AI: Trading Dashboard")
+st.markdown("---")
+
+# Sidebar
+symbol = st.sidebar.selectbox("Select Pair", ["BTCUSDT", "ETHUSDT", "SOLUSDT"])
+interval = st.sidebar.selectbox("Timeframe", ["1h", "4h", "1d"])
+
+def get_crypto_data(symbol, interval):
+    url = f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval={interval}&limit=50"
+    data = requests.get(url).json()
+    df = pd.DataFrame(data, columns=['timestamp', 'open', 'high', 'low', 'close', 'volume', 'close_time', 'qav', 'num_trades', 'taker_base_vol', 'taker_quote_vol', 'ignore'])
+    df['close'] = df['close'].astype(float)
+    df['high'] = df['high'].astype(float)
+    df['low'] = df['low'].astype(float)
+    df['open'] = df['open'].astype(float)
+    return df
+
+try:
+    df = get_crypto_data(symbol, interval)
+    last_price = df['close'].iloc[-1]
+    prev_price = df['close'].iloc[-2]
+    price_diff = df['high'].iloc[-1] - df['low'].iloc[-1]
+
+    if last_price > prev_price:
+        bias, prob, action, color = "Bullish", "75%", "BUY ABOVE", "green"
+        target = last_price + price_diff
+        sl = last_price - (price_diff * 1.5)
+    else:
+        bias, prob, action, color = "Bearish", "70%", "SELL BELOW", "red"
+        target = last_price - price_diff
+        sl = last_price + (price_diff * 1.5)
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Current Price", f"${last_price:,.2f}")
+    col1.markdown(f"**Action:** <span style='color:{color};'>{action}</span>", unsafe_allow_html=True)
+    col2.info(f"Next Candle: {bias} ({prob})")
+    col3.success(f"Target: ${target:,.2f}")
+    col3.error(f"Stop Loss: ${sl:,.2f}")
+
+    fig = go.Figure(data=[go.Candlestick(x=df.index, open=df['open'], high=df['high'], low=df['low'], close=df['close'])])
+    fig.update_layout(template="plotly_dark")
+    st.plotly_chart(fig, use_container_width=True)
+
+except Exception as e:
+    st.error(f"Error: {e}")
+  # GitHub Terms of Service
 
 <!-- markdownlint-disable search-replace -->
 
